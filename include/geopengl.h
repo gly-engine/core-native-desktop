@@ -215,6 +215,7 @@ typedef struct {
     GLuint hw_fbo_depth_rb;
     int hw_fbo_width;
     int hw_fbo_height;
+    int hw_fbo_format;           // 0 = RGBA8888, 1 = RGB565
     bool hw_render_active;       // true after first RETRO_HW_FRAME_BUFFER_VALID
     bool hw_bottom_left_origin;  // core uses GL bottom-left UV convention
 

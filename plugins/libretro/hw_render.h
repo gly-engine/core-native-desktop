@@ -12,7 +12,7 @@ bool libretro_hw_handle_env(unsigned cmd, void *data);
 
 // Call after retro_load_game() succeeds. Saves the FBO dimensions but does NOT
 // touch GL yet — the GL context may not be up at this point.
-void libretro_hw_context_reset(int w, int h);
+void libretro_hw_context_reset(int w, int h, int format);
 
 // Called by the GL backend after the context + GLAD are fully initialized.
 // Completes the deferred FBO creation and calls the core's context_reset callback.

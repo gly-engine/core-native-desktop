@@ -6,7 +6,7 @@
 
 static struct {
     uintptr_t            (*fbo_get)(void);
-    void                 (*fbo_ensure)(int, int);
+    void                 (*fbo_ensure)(int, int, int);
     void                 (*fbo_destroy)(void);
     void                 (*set_active)(bool, bool);
     retro_proc_address_t (*proc_address)(const char *);
@@ -26,7 +26,7 @@ static bool hw_bind(void) {
 
 static struct retro_hw_render_callback s_cb = {0};
 static bool s_active   = false;
-static int  s_pending_w = 0, s_pending_h = 0;
+static int  s_pending_w = 0, s_pending_h = 0, s_pending_format = 0;
 
 // ---------------------------------------------------------------------------
 // Callbacks given to the core
@@ -93,20 +93,21 @@ bool libretro_hw_handle_env(unsigned cmd, void *data) {
     }
 }
 
-void libretro_hw_context_reset(int w, int h) {
+void libretro_hw_context_reset(int w, int h, int format) {
     if (!s_active) return;
     // Don't touch GL here: this is called from retro_load_game which may run
     // before the GL context / GLAD pointers are initialized (gecnd_set_args path).
     // Store dimensions and let libretro_hw_gl_ready() finish when GL is up.
     s_pending_w = w;
     s_pending_h = h;
+    s_pending_format = (format == RETRO_PIXEL_FORMAT_RGB565) ? 1 : 0;
     fprintf(stderr, "Libretro HW: context_reset pendente (%dx%d), aguardando GL\n", w, h);
 }
 
 void libretro_hw_gl_ready(void) {
     if (!s_active || s_pending_w == 0) return;
     if (!hw_bind()) return;
-    hw.fbo_ensure(s_pending_w, s_pending_h);
+    hw.fbo_ensure(s_pending_w, s_pending_h, s_pending_format);
     hw.set_active(false, s_cb.bottom_left_origin);
     if (s_cb.context_reset) {
         fprintf(stderr, "Libretro HW: context_reset (%dx%d)\n", s_pending_w, s_pending_h);

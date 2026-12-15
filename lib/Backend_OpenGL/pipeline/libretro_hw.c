@@ -12,9 +12,10 @@ uintptr_t ge_hw_fbo_get(void) {
     return (uintptr_t)geogl_get_state()->hw_fbo_id;
 }
 
-void ge_hw_fbo_ensure(int w, int h) {
+void ge_hw_fbo_ensure(int w, int h, int format) {
     GLBackendState *s = geogl_get_state();
-    if (s->hw_fbo_id && s->hw_fbo_width == w && s->hw_fbo_height == h) return;
+    if (format != 1) format = 0;
+    if (s->hw_fbo_id && s->hw_fbo_width == w && s->hw_fbo_height == h && s->hw_fbo_format == format) return;
 
     if (s->hw_fbo_id) {
         glDeleteFramebuffers(1, &s->hw_fbo_id);
@@ -25,11 +26,15 @@ void ge_hw_fbo_ensure(int w, int h) {
 
     s->hw_fbo_width  = w;
     s->hw_fbo_height = h;
+    s->hw_fbo_format = format;
 
     // Color texture
     glGenTextures(1, &s->hw_fbo_tex);
     glBindTexture(GL_TEXTURE_2D, s->hw_fbo_tex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    if (format == 1)
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, w, h, 0, GL_RGB, GL_UNSIGNED_SHORT_5_6_5, NULL);
+    else
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -52,8 +57,8 @@ void ge_hw_fbo_ensure(int w, int h) {
     if (st != GL_FRAMEBUFFER_COMPLETE)
         fprintf(stderr, "Backend_OpenGL HW FBO: incompleto (0x%x)\n", st);
     else
-        fprintf(stderr, "Backend_OpenGL HW FBO: OK %dx%d (tex=%u fbo=%u)\n",
-                w, h, s->hw_fbo_tex, s->hw_fbo_id);
+        fprintf(stderr, "Backend_OpenGL HW FBO: OK %dx%d %s (tex=%u fbo=%u)\n",
+                w, h, format == 1 ? "RGB565" : "RGBA8888", s->hw_fbo_tex, s->hw_fbo_id);
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
@@ -65,6 +70,7 @@ void ge_hw_fbo_destroy(void) {
     if (s->hw_fbo_depth_rb) glDeleteRenderbuffers(1,  &s->hw_fbo_depth_rb);
     s->hw_fbo_id = s->hw_fbo_tex = s->hw_fbo_depth_rb = 0;
     s->hw_fbo_width = s->hw_fbo_height = 0;
+    s->hw_fbo_format = 0;
 }
 
 void ge_hw_set_active(bool active, bool bottom_left_origin) {

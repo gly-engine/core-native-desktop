@@ -453,7 +453,7 @@ void native_libretro_game_finalize(void) {
         int fh = (s_pending_av_info.geometry.max_height > 0)
             ? (int)s_pending_av_info.geometry.max_height
             : (int)s_pending_av_info.geometry.base_height;
-        libretro_hw_context_reset(fw, fh);
+        libretro_hw_context_reset(fw, fh, pixel_format);
     }
     if (media_bind()) media.claim();
     core_initialized = true;
